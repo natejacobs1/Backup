@@ -1,0 +1,46 @@
+### **Project-Specific Methodology**
+
+This process outlines how the AI Resume Analyzer utilizes the Puter platform to provide a detailed analysis of a user's resume against a specific job description.
+
+---
+
+#### **1. Resume Input & Preprocessing**
+
+*   **Input (`FileUploader.tsx`):** The user begins by uploading their resume (PDF format) through the `FileUploader` component on the `/upload` page. The `handleFileSelect` function captures the file and stores it in the component's state.
+*   **Preprocessing (`pdf2img.ts`):** Before analysis, the `handleAnalyze` function in `upload.tsx` calls `convertPdfToImage`. This function uses the `pdfjs-dist` library to render the first page of the PDF into an image. While the AI in your project also processes the text, this image conversion suggests there may be a visual analysis component as well, or it's used for display purposes.
+
+---
+
+#### **2. Resume Parsing & Information Extraction**
+
+*   **File Upload (`puter.ts`):** The original PDF file is uploaded to the Puter filesystem using `fs.upload([file])`. This makes the file accessible to the Puter AI for analysis.
+*   **AI-Powered Extraction (`puter.ts`):** In the `handleAnalyze` function, the core extraction happens with the `ai.feedback` call. A detailed prompt is constructed using `prepareInstructions` (from `constants/index.ts`) which includes the job title and description. This prompt instructs a powerful AI model (`claude-3-7-sonnet` as specified in `puter.ts`) to analyze the resume (`uploadedFile.path`) and extract relevant information in a structured JSON format. This step effectively combines parsing and information extraction into a single AI-driven action.
+
+---
+
+#### **3. Job Description Processing**
+
+*   **Input (`upload.tsx`):** The user provides the job title, company name, and job description through a form on the `/upload` page.
+*   **Integration into Prompt:** This information is not processed in isolation. Instead, it is dynamically inserted into the prompt sent to the Puter AI via the `prepareInstructions` function. This provides the necessary context for the AI to perform a targeted analysis of the resume against the specific job role.
+
+---
+
+#### **4. Data Structuring & Storage**
+
+*   **Structuring:** The Puter AI is instructed to return its analysis as a JSON object. The `handleAnalyze` function then parses this JSON string (`JSON.parse(feedbackText)`).
+*   **Storage (`puter.ts`):** The structured data, including the paths to the resume and image, the job details, and the AI's feedback, is stored as a single JSON object in the Puter Key-Value (KV) store using `kv.set(\`resume:${uuid}\`, JSON.stringify(data))`. This makes the analysis results persistent and retrievable for the reporting step.
+
+---
+
+#### **5. Matching & Scoring**
+
+*   **AI-Driven Analysis:** Unlike a traditional approach with separate matching and scoring algorithms, your project delegates this entire process to the Puter AI. The `ai.feedback` function, guided by the detailed prompt from `prepareInstructions`, performs the matching and scoring internally.
+*   **Implicit Scoring:** The AI model evaluates the resume against the job description and generates feedback that includes an ATS score and other key metrics. This feedback is contained within the JSON response from the AI.
+
+---
+
+#### **6. Visualization & Reporting**
+
+*   **Redirection:** After the analysis is complete and the data is stored, the application navigates the user to a results page (`/resume/${uuid}`).
+*   **Data Retrieval (`resume.tsx`):** The `resume.tsx` route component will be responsible for fetching the analysis data from the Puter KV store using the unique ID from the URL.
+*   **Displaying Results:** The retrieved data is then used to populate various UI components (`ScoreGauge`, `Summary`, `Details`, `ATS`, etc.) to present the analysis results, score, and actionable feedback to the user in a clear and visually appealing manner.
