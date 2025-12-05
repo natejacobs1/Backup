@@ -1,5 +1,5 @@
 import {usePuterStore} from "~/lib/puter";
-import {useEffect} from "react";
+import {useEffect, useRef} from "react";
 import {useLocation, useNavigate} from "react-router";
 
 export const meta = () => ([
@@ -8,14 +8,22 @@ export const meta = () => ([
 ])
 
 const Auth = () => {
-  const { isLoading, auth } = usePuterStore();
+  const { isLoading, auth, puterReady } = usePuterStore();
   const location = useLocation();
-  const next = location.search.split('next=')[1];
   const navigate = useNavigate();
+  const hasRedirected = useRef(false);
+  
+  // Extract next parameter from URL, default to '/' if not provided
+  const next = new URLSearchParams(location.search).get('next') || '/';
 
   useEffect(() => {
-    if(auth.isAuthenticated) navigate(next);
-  }, [auth.isAuthenticated, next])
+    // Only redirect once to prevent infinite loops and wait for puter to be ready
+    if(auth.isAuthenticated && !isLoading && puterReady && !hasRedirected.current) {
+      hasRedirected.current = true;
+      console.log('User authenticated, redirecting to:', next);
+      navigate(next, { replace: true });
+    }
+  }, [auth.isAuthenticated, isLoading, puterReady, next, navigate])
 
   return (
     <main className="bg-slate-900 min-h-screen flex items-center justify-center">
